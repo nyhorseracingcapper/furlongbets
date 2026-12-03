@@ -1,0 +1,1 @@
+{"source":"json","date":"1203","updated_at":"2026-12-03T13:15:56-05:00","note":"Gamblar live 2-3 MTP calls for the Live RaceSim view. source=json: calls live in this file; source=supabase: the page reads the gamblar_live_calls table.","calls":[]}
