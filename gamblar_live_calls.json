@@ -1,1 +1,18 @@
-{"source":"json","date":"1203","updated_at":"2026-12-03T13:15:56-05:00","note":"Gamblar live 2-3 MTP calls for the Live RaceSim view. source=json: calls live in this file; source=supabase: the page reads the gamblar_live_calls table.","calls":[]}
+{
+ "source": "json",
+ "date": "1203",
+ "updated_at": "2026-12-03T13:35:30-05:00",
+ "note": "Gamblar live 2-3 MTP calls for the Live RaceSim view. source=json: calls live in this file; source=supabase: the page reads the gamblar_live_calls table.",
+ "calls": [
+  {
+   "key": "MVR|4",
+   "trk": "MVR",
+   "race": "4",
+   "decision": "PASS",
+   "decided_at": "2026-12-03T13:35:30-05:00",
+   "mtp_at_decision": 2,
+   "reason": "Both top contenders are underlaid in a 5-horse field: #5 Let's Go Liam steamed to 1.6-1 (below 9/5 min and 2.5-1 fair) and #2 Polizon is 1.8-1 with a VC fade. #6 Have a Cigar gets the soft pace setup but 4.5-1 is too short, and #3 Game Performer is drifting.",
+   "demo": false
+  }
+ ]
+}
