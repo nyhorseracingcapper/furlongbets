@@ -1,4 +1,4 @@
-/* ⚡ Live RaceSim v3 (12/03/2026, James t1044u "try harder", steer: "No having to figure things out, make it clear as day about the betting situation").
+/* ⚡ Live RaceSim v3 (+ SWING (TEST) tile 12/04/2026) (12/03/2026, James t1044u "try harder", steer: "No having to figure things out, make it clear as day about the betting situation").
    Split-screen race desk: telemetry bar, left race rail, ONE main stage per race with a giant plain-English decision.
    Display only: never changes CoPilot picks, probabilities or verdicts. Two layers, always labelled:
      GAMBLAR'S CALL (Layer 2) = Gamblar's own PLAY / PASS at 2-3 MTP, read live from gamblar_live_calls. The only BET signal.
@@ -213,6 +213,45 @@
     if (toWin <= 0) return '<div class="l2s live"><span class="tag">GAMBLAR\'S CALL</span><b><i class="rec"></i>CALLING NOW</b><span>BET or PASS lands here any second</span></div>';
     return '<div class="l2s wait"><span class="tag">GAMBLAR\'S CALL</span><b>IN <span data-dl="' + Math.round(st.dl - 180000) + '">' + mmss(toWin) + '</span></b><span class="bar"><i style="width:' + Math.round(clamp(1 - toWin / 720, 0, 1) * 100) + '%"></i></span></div>';
   }
+
+  /* ---------- SWING (TEST) v2 (James 12/04 1:37 PM ET: "Yes, put Swing Bet on live RaceSim as a labeled test tile and grade it daily.") ----------
+     Display only, an input for Gamblar's call, never a bet. Static setups come from the card's racesim data (sim.swing, written by
+     live_racesim.add_swing after scratches): CoPilot top-2 starter, win chance >= 25%, On-Target grade not D/F, ValueCapper loves it or lone speed.
+     Live gate here: tote odds from max(5/2, 1.15/p - 1) up to (not including) 5-1. Research: /workspace/swing_v2 (small sample, unproven). */
+  var SWING = {};
+  function swingOf(it) {
+    var s = SWING[it.k];
+    if (!s) return null;
+    var h = it.m.hs.filter(function (x) { return x.pgm === String(s.pgm); })[0] || null;
+    if (!h) return { k: 'gone', s: s, h: null };
+    var live = h.odds, off = it.st.off;
+    if (live == null) return { k: off ? 'offna' : 'wait', s: s, h: h };
+    var inw = live >= s.lo - 1e-9 && live < s.hi;
+    if (off) return { k: inw ? 'offin' : 'offout', s: s, h: h, live: live };
+    return { k: inw ? 'go' : (live < s.lo ? 'short' : 'long'), s: s, h: h, live: live };
+  }
+  function swingCard(it) {
+    var w = swingOf(it), note = 'SWING (TEST) — input for Gamblar\'s call, not a bet.';
+    if (!w) return Object.keys(SWING).length ? '<div class="sw none"><span class="sw-tag">SWING (TEST)</span><b>NO SWING SETUP</b><span class="sw-m">this race does not fit the swing profile</span></div>' : '';
+    var s = w.s, win = fmtO(s.lo) + ' to 4.9-1', k = w.k, nm = '#' + s.pgm + ' ' + (s.name || ''), big, sub;
+    var why = ['CoPilot #' + s.rank + ' at ' + pct(s.p)].concat(s.lone ? ['lone speed'] : [], s.love ? ['ValueCapper loves'] : [], [s.ot && s.ot !== '--' ? 'On Target ' + s.ot : 'no On Target grade']).join(' · ');
+    if (k === 'go') { big = 'SWING ✓ ' + nm; sub = 'Paying ' + fmtO(w.live) + ' — inside the swing window ' + win + '.'; }
+    else if (k === 'short') { big = 'NOT YET — ' + nm; sub = 'Paying ' + fmtO(w.live) + '. Too short: needs ' + fmtO(s.lo) + ' or longer.'; }
+    else if (k === 'long') { big = 'NOT YET — ' + nm; sub = 'Paying ' + fmtO(w.live) + '. Past the 5-1 limit: the swing only works under 5-1.'; }
+    else if (k === 'wait') { big = 'SWING SETUP — ' + nm; sub = 'Odds not posted. Needs ' + win + '.'; }
+    else if (k === 'offin') { big = 'SWING (CLOSED) — ' + nm; sub = 'Race is off. Closed at ' + fmtO(w.live) + ', inside the window.'; }
+    else if (k === 'offout') { big = 'NO SWING (CLOSED) — ' + nm; sub = 'Race is off. Closed at ' + fmtO(w.live) + ', outside the window.'; }
+    else if (k === 'gone') { big = 'NO SWING — ' + nm + ' SCRATCHED'; sub = ''; }
+    else { big = 'SWING SETUP — ' + nm; sub = 'No price recorded.'; }
+    var cls = k === 'go' ? 'go' : (k === 'offin' ? 'closed' : (k === 'wait' ? 'setup' : 'ny'));
+    var stake = k === 'go' ? '<span class="sw-stake">TEST STAKE: 1 UNIT ($2) · no size-up</span>' : '';
+    return '<div class="sw ' + cls + '"><div class="sw-row"><span class="sw-tag">SWING (TEST)</span><b class="sw-big">' + esc(big) + '</b>' + stake + '</div>'
+      + (sub ? '<div class="sw-sub">' + esc(sub) + '</div>' : '') + '<div class="sw-why">' + esc(why) + '. ' + esc(note) + '</div></div>';
+  }
+  function swingBadge(it) {
+    var w = swingOf(it); if (!w) return '';
+    return w.k === 'go' ? '<span class="tl-sw go">SWING (TEST) ✓</span>' : (w.k === 'short' || w.k === 'long') ? '<span class="tl-sw ny">SWING: NOT YET</span>' : w.k === 'wait' ? '<span class="tl-sw ny">SWING SETUP</span>' : '';
+  }
   function hero(it) {
     var r = it.r, d = it.d, k = d.k, fresh = S.alertKey === it.k && now() - S.alertAt < 20000;
     var horse = d.h && (k === 'bet' || k === 'hold' || k === 'done') ? '<div class="hz-horse">' + sc(d.h.pgm, 'xl') + '<span>' + esc((d.c && d.c.horse) || d.h.name) + '</span>' + (d.h.odds != null ? '<b class="hz-odds">' + fmtO(d.h.odds) + '</b>' : '') + '</div>' : '';
@@ -222,7 +261,7 @@
       + '<div class="hz-top"><span class="hz-race">' + esc(r.trk) + ' <b>R' + esc(r.race) + '</b></span><span class="hz-cond">' + esc([r.dist, r.surface].filter(Boolean).join(' ')) + ' · post ' + esc(r.post || '?') + '</span>' + cd(it.st, 'xl') + '</div>'
       + callStatus(it) + lay
       + '<h2 class="hz-head">' + esc(d.head) + '</h2>' + '<div class="hz-sub">' + (d.h && (k === 'value' || k === 'watch' || k === 'cold' || k === 'wait') ? sc(d.h.pgm, 'lg') + ' ' : '') + esc(d.sub) + '</div>' + pass + horse
-      + gauge(d) + pills(d, r)
+      + gauge(d) + pills(d, r) + swingCard(it)
       + (d.c && d.c.verdict === 'PLAY' && d.c.why ? '<div class="hz-reason"><b>Gamblar:</b> ' + esc(d.c.why) + '</div>' : '')
       + '</section>';
   }
@@ -343,7 +382,7 @@
   function tile(it, on) {
     var d = it.d, h = d.h;
     return '<button type="button" class="tl ' + TILE[d.k] + (on ? ' on' : '') + '" data-sel="' + esc(it.k) + '"><span class="tl-r">' + esc(it.r.trk) + ' <b>R' + esc(it.r.race) + '</b></span>' + cd(it.st, 'sm')
-      + '<span class="tl-s">' + esc(d.tile) + '</span>' + (h ? '<span class="tl-h">' + sc(h.pgm, 'sm') + '<span>' + esc(h.name) + '</span><b>' + (h.odds != null ? fmtO(h.odds) : 'ML ' + fmtO(h.ml)) + '</b></span>' : '') + '</button>';
+      + '<span class="tl-s">' + esc(d.tile) + '</span>' + swingBadge(it) + (h ? '<span class="tl-h">' + sc(h.pgm, 'sm') + '<span>' + esc(h.name) + '</span><b>' + (h.odds != null ? fmtO(h.odds) : 'ML ' + fmtO(h.ml)) + '</b></span>' : '') + '</button>';
   }
   function telemetry(b) {
     var age = b.newest ? Math.max(0, (now() - b.newest) / 1000) : null, fc = age == null ? 'down' : age <= 20 ? 'ok' : age <= 90 ? 'lag' : 'down';
@@ -360,6 +399,7 @@
   /* ---------- build + render ---------- */
   function rankOf(it) { var k = it.d.k; return (k === 'bet' || k === 'hold') ? 0 : (!it.c && !it.st.off && it.sec != null && it.sec <= 180) ? 1 : it.st.off || k === 'pass' || k === 'done' ? 4 : (it.sec != null && it.sec <= 900) ? 2 : 3; }
   function build(sim) {
+    SWING = (sim && sim.swing) || {};
     var items = [], cnt = { plays: 0, next: 0, all: 0, decided: 0, playsAll: 0, passes: 0 }, b = { newest: 0, tracks: 0, open: 0 }, trk = {};
     Object.keys(sim.races).forEach(function (k) {
       var r = sim.races[k], st = stateOf(r), m = metrics(r), c = CALLS[k] || null, rad = radar(r, m);
@@ -454,7 +494,7 @@
   }
   var api = { version: VERSION, paint: paint, render: render, _setCalls: setCalls, _normCall: normCall, _state: S,
     _metrics: function (r, ctx) { CTX = ctx; return metrics(r); }, _radar: function (r, ctx) { CTX = ctx; return radar(r, metrics(r)); },
-    _ctx: function (ctx) { CTX = ctx; }, _mount: function () { return MOUNT; }, _select: function (k) { S.pick = k; repaint(); } };
+    _ctx: function (ctx) { CTX = ctx; }, _mount: function () { return MOUNT; }, _swingOf: function (it, set) { if (set) SWING = set; return swingOf(it); }, _swingCard: function (it, set) { if (set) SWING = set; return swingCard(it); }, _select: function (k) { S.pick = k; repaint(); } };
   root.LRS = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

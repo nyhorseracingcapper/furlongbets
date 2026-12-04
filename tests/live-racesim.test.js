@@ -79,3 +79,25 @@ test('v3: race switching — the stage follows the picked race; active BET is th
   LRS._select('T|3'); h = LRS.render(mk());
   assert.ok(!h.includes('hz bet'), 'stage moved off the BET race'); assert.ok(/class="tl[^"]* on"[^>]*data-sel="T\|3"|data-sel="T\|3"[^>]*class="tl[^"]* on/.test(h) || h.includes('T|3'));
 });
+
+test('swing (TEST): window from max(5/2, 1.15/p-1) to under 5-1; NOT YET outside; labelled TEST; none without setups', () => {
+  const set = { 'T|1': { pgm: '2', name: 'Bravo', p: 0.30, rank: 2, lo: 2.833, hi: 5, ot: 'B', lone: true, love: false } };
+  const it = (odds, off) => ({ k: 'T|1', st: { off: !!off }, m: { hs: [{ pgm: '2', name: 'Bravo', odds: odds }] } });
+  assert.equal(LRS._swingOf(it(3.5), set).k, 'go');
+  assert.equal(LRS._swingOf(it(2.5), set).k, 'short');
+  assert.equal(LRS._swingOf(it(5.0), set).k, 'long');
+  assert.equal(LRS._swingOf(it(null), set).k, 'wait');
+  assert.equal(LRS._swingOf(it(4, true), set).k, 'offin');
+  const html = LRS._swingCard(it(3.5), set);
+  assert.ok(html.includes('SWING (TEST)') && html.includes('not a bet') && html.includes('SWING ✓'));
+  assert.equal(LRS._swingOf({ k: 'T|9', st: {}, m: { hs: [] } }, set), null);
+  assert.equal(LRS._swingCard({ k: 'T|9', st: {}, m: { hs: [] } }, {}), '');
+});
+test('swing (TEST): render() reads sim.swing and adds the tile badge without touching verdicts', () => {
+  const sim = mk(); sim.swing = { 'T|1': { pgm: '2', name: 'Bravo', p: 0.35, rank: 2, lo: 2.5, hi: 5, ot: 'A', lone: true, love: true } };
+  const st = { 1: { k: 'up', mtp: 8, sec: 480 }, 2: { k: 'up', mtp: 12, sec: 720 }, 3: { k: 'sched', mtp: 60, sec: 3600 } };
+  LRS._ctx(ctx({ 'T|1|1': { dec: 2 }, 'T|1|2': { dec: 4.5 }, 'T|1|3': { dec: 6 } }, st));
+  LRS._state.pick = 'T|1'; LRS._state.filter = 'all'; LRS._setCalls([]);
+  const html = LRS.render(sim); assert.ok(html.includes('SWING (TEST) ✓')); assert.ok(html.includes('SWING ✓ #2 Bravo'));
+  const plain = mk(); const h2 = LRS.render(plain); assert.ok(!h2.includes('SWING (TEST)'));
+});

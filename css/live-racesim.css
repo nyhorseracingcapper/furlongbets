@@ -170,3 +170,21 @@
   .tb{position:relative}.rail{position:relative;top:0}.hz{padding:10px 12px 10px}.hz-race b{font-size:16px}.cd.xl b{font-size:14px}.sc.xl{min-width:28px;height:28px;font-size:15px}
   .hz-odds{margin-left:0}
 }
+
+/* ---- SWING (TEST) v2 tile (12/04/2026; display only, input for Gamblar's call) ---- */
+.sw{margin-top:10px;border:1px solid var(--ln2);border-left:5px solid var(--mut2);border-radius:10px;padding:8px 11px;background:rgba(255,255,255,.025)}
+.sw-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.sw-tag{font:900 10.5px var(--disp);letter-spacing:.08em;color:#c9b8ff;border:1px solid rgba(169,139,255,.45);border-radius:6px;padding:2px 6px}
+.sw-big{font:900 17px/1.2 var(--disp);letter-spacing:.01em;color:#fff;text-transform:uppercase}
+.sw-sub{margin-top:4px;font:800 14px/1.35 var(--disp);color:#e7eef8}
+.sw-why{margin-top:4px;font:700 12px/1.35 var(--disp);color:var(--mut)}
+.sw-stake{font:900 11.5px var(--disp);letter-spacing:.05em;color:#111;background:#c9b8ff;border-radius:6px;padding:2px 7px}
+.sw-m{font:700 12px var(--disp);color:var(--mut2)}
+.sw.none{display:flex;align-items:center;gap:8px;padding:5px 10px;border-left-color:var(--ln2)}
+.sw.none b{font:900 12.5px var(--disp);color:var(--mut);letter-spacing:.05em}
+.sw.go{border-color:rgba(169,139,255,.75);border-left-color:#a98bff;background:linear-gradient(90deg,rgba(169,139,255,.20),rgba(169,139,255,.04) 70%)}
+.sw.go .sw-big{color:#d9ccff}
+.sw.ny{border-left-color:var(--a)}.sw.ny .sw-big{color:var(--a)}
+.sw.setup{border-left-color:#7d6bb8}.sw.closed{border-left-color:#7d6bb8;opacity:.85}
+.tl-sw{grid-column:1/-1;font:900 11px var(--disp);letter-spacing:.06em;text-align:center;border-radius:6px;padding:2px 6px}
+.tl-sw.go{color:#111;background:#c9b8ff}.tl-sw.ny{color:var(--mut);border:1px dashed var(--ln2)}
