@@ -218,40 +218,24 @@
      Display only, an input for Gamblar's call, never a bet. Static setups come from the card's racesim data (sim.swing, written by
      live_racesim.add_swing after scratches): CoPilot top-2 starter, win chance >= 25%, On-Target grade not D/F, ValueCapper loves it or lone speed.
      Live gate here: tote odds from max(5/2, 1.15/p - 1) up to (not including) 5-1. Research: /workspace/swing_v2 (small sample, unproven). */
-  var SWING = {};
-  function swingOf(it) {
-    var s = SWING[it.k];
-    if (!s) return null;
+  var SWING = {}, SWING_NEAR = {};
+  /* SWING (TEST) — shared renderer swing-panel.js (SWX); every race shows a Swing section (setup or why-not), 12/04 v3c */
+  var SWX = root.SWX || (typeof require === 'function' ? (function () { try { return require('./swing-panel.js'); } catch (e) { return null; } })() : null);
+  function swingLive(it) {
+    var s = SWING[it.k]; if (!s) return { off: !!it.st.off };
     var h = it.m.hs.filter(function (x) { return x.pgm === String(s.pgm); })[0] || null;
-    if (!h) return { k: 'gone', s: s, h: null };
-    var live = h.odds, off = it.st.off;
-    if (live == null) return { k: off ? 'offna' : 'wait', s: s, h: h };
-    var inw = live >= s.lo - 1e-9 && live < s.hi;
-    if (off) return { k: inw ? 'offin' : 'offout', s: s, h: h, live: live };
-    return { k: inw ? 'go' : (live < s.lo ? 'short' : 'long'), s: s, h: h, live: live };
+    return { odds: h ? h.odds : null, off: !!it.st.off, scr: !h, h: h };
+  }
+  function swingOf(it) {
+    var s = SWING[it.k]; if (!s) return null;
+    var lv = swingLive(it), k = SWX ? SWX.state(s, lv) : null;
+    return { k: k === 'offna' ? 'offna' : k, s: s, h: lv.h, live: lv.odds };
   }
   function swingCard(it) {
-    var w = swingOf(it), note = 'SWING (TEST) — input for Gamblar\'s call, not a bet.';
-    if (!w) return Object.keys(SWING).length ? '<div class="sw none"><span class="sw-tag">SWING (TEST)</span><b>NO SWING SETUP</b><span class="sw-m">this race does not fit the swing profile</span></div>' : '';
-    var s = w.s, win = fmtO(s.lo) + ' to 4.9-1', k = w.k, nm = '#' + s.pgm + ' ' + (s.name || ''), big, sub;
-    var why = ['CoPilot #' + s.rank + ' at ' + pct(s.p)].concat(s.lone ? ['lone speed'] : [], s.love ? ['ValueCapper loves'] : [], [s.ot && s.ot !== '--' ? 'On Target ' + s.ot : 'no On Target grade']).join(' · ');
-    if (k === 'go') { big = 'SWING ✓ ' + nm; sub = 'Paying ' + fmtO(w.live) + ' — inside the swing window ' + win + '.'; }
-    else if (k === 'short') { big = 'NOT YET — ' + nm; sub = 'Paying ' + fmtO(w.live) + '. Too short: needs ' + fmtO(s.lo) + ' or longer.'; }
-    else if (k === 'long') { big = 'NOT YET — ' + nm; sub = 'Paying ' + fmtO(w.live) + '. Past the 5-1 limit: the swing only works under 5-1.'; }
-    else if (k === 'wait') { big = 'SWING SETUP — ' + nm; sub = 'Odds not posted. Needs ' + win + '.'; }
-    else if (k === 'offin') { big = 'SWING (CLOSED) — ' + nm; sub = 'Race is off. Closed at ' + fmtO(w.live) + ', inside the window.'; }
-    else if (k === 'offout') { big = 'NO SWING (CLOSED) — ' + nm; sub = 'Race is off. Closed at ' + fmtO(w.live) + ', outside the window.'; }
-    else if (k === 'gone') { big = 'NO SWING — ' + nm + ' SCRATCHED'; sub = ''; }
-    else { big = 'SWING SETUP — ' + nm; sub = 'No price recorded.'; }
-    var cls = k === 'go' ? 'go' : (k === 'offin' ? 'closed' : (k === 'wait' ? 'setup' : 'ny'));
-    var stake = k === 'go' ? '<span class="sw-stake">TEST STAKE: 1 UNIT ($2) · no size-up</span>' : '';
-    return '<div class="sw ' + cls + '"><div class="sw-row"><span class="sw-tag">SWING (TEST)</span><b class="sw-big">' + esc(big) + '</b>' + stake + '</div>'
-      + (sub ? '<div class="sw-sub">' + esc(sub) + '</div>' : '') + '<div class="sw-why">' + esc(why) + '. ' + esc(note) + '</div></div>';
+    if (!SWX || (!Object.keys(SWING).length && !Object.keys(SWING_NEAR).length)) return '';
+    return SWX.panel(it.k, SWING, SWING_NEAR, swingLive(it));
   }
-  function swingBadge(it) {
-    var w = swingOf(it); if (!w) return '';
-    return w.k === 'go' ? '<span class="tl-sw go">SWING (TEST) ✓</span>' : (w.k === 'short' || w.k === 'long') ? '<span class="tl-sw ny">SWING: NOT YET</span>' : w.k === 'wait' ? '<span class="tl-sw ny">SWING SETUP</span>' : '';
-  }
+  function swingBadge(it) { return SWX ? SWX.badge(it.k, SWING, swingLive(it), true) : ''; }
   function hero(it) {
     var r = it.r, d = it.d, k = d.k, fresh = S.alertKey === it.k && now() - S.alertAt < 20000;
     var horse = d.h && (k === 'bet' || k === 'hold' || k === 'done') ? '<div class="hz-horse">' + sc(d.h.pgm, 'xl') + '<span>' + esc((d.c && d.c.horse) || d.h.name) + '</span>' + (d.h.odds != null ? '<b class="hz-odds">' + fmtO(d.h.odds) + '</b>' : '') + '</div>' : '';
@@ -399,7 +383,7 @@
   /* ---------- build + render ---------- */
   function rankOf(it) { var k = it.d.k; return (k === 'bet' || k === 'hold') ? 0 : (!it.c && !it.st.off && it.sec != null && it.sec <= 180) ? 1 : it.st.off || k === 'pass' || k === 'done' ? 4 : (it.sec != null && it.sec <= 900) ? 2 : 3; }
   function build(sim) {
-    SWING = (sim && sim.swing) || {};
+    SWING = (sim && sim.swing) || {}; SWING_NEAR = (sim && sim.swing_near) || {};
     var items = [], cnt = { plays: 0, next: 0, all: 0, decided: 0, playsAll: 0, passes: 0 }, b = { newest: 0, tracks: 0, open: 0 }, trk = {};
     Object.keys(sim.races).forEach(function (k) {
       var r = sim.races[k], st = stateOf(r), m = metrics(r), c = CALLS[k] || null, rad = radar(r, m);

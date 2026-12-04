@@ -89,7 +89,7 @@ test('swing (TEST): window from max(5/2, 1.15/p-1) to under 5-1; NOT YET outside
   assert.equal(LRS._swingOf(it(null), set).k, 'wait');
   assert.equal(LRS._swingOf(it(4, true), set).k, 'offin');
   const html = LRS._swingCard(it(3.5), set);
-  assert.ok(html.includes('SWING (TEST)') && html.includes('not a bet') && html.includes('SWING ✓'));
+  assert.ok(html.includes('SWING (TEST)') && html.includes('not a bet') && html.includes('✓ SWING') && html.includes('SETUP: #2 Bravo, needs 2.8-1 to 4.9-1'));
   assert.equal(LRS._swingOf({ k: 'T|9', st: {}, m: { hs: [] } }, set), null);
   assert.equal(LRS._swingCard({ k: 'T|9', st: {}, m: { hs: [] } }, {}), '');
 });
@@ -98,6 +98,24 @@ test('swing (TEST): render() reads sim.swing and adds the tile badge without tou
   const st = { 1: { k: 'up', mtp: 8, sec: 480 }, 2: { k: 'up', mtp: 12, sec: 720 }, 3: { k: 'sched', mtp: 60, sec: 3600 } };
   LRS._ctx(ctx({ 'T|1|1': { dec: 2 }, 'T|1|2': { dec: 4.5 }, 'T|1|3': { dec: 6 } }, st));
   LRS._state.pick = 'T|1'; LRS._state.filter = 'all'; LRS._setCalls([]);
-  const html = LRS.render(sim); assert.ok(html.includes('SWING (TEST) ✓')); assert.ok(html.includes('SWING ✓ #2 Bravo'));
+  const html = LRS.render(sim); assert.ok(html.includes('SWING (TEST) ✓')); assert.ok(html.includes('SETUP: #2 Bravo') && html.includes('✓ SWING — paying 3.5-1'));
   const plain = mk(); const h2 = LRS.render(plain); assert.ok(!h2.includes('SWING (TEST)'));
+});
+test('swing v3c: every clicked race shows a Swing section; no-setup races say why (closest candidate + failed rules)', () => {
+  const sim = mk(); sim.swing = { 'T|1': { pgm: '2', name: 'Bravo', p: 0.35, rank: 2, lo: 2.5, hi: 5, ot: 'A', lone: true, love: true } };
+  sim.swing_near = { 'T|2': { pgm: '1', name: 'Delta', p: 0.21, rank: 1, ot: 'D', vc: 'VC-fades', fails: ['under 25% (21%)', 'On Target D', 'no VC-loves / lone speed (VC-fades)'] } };
+  const st = { 1: { k: 'up', mtp: 8, sec: 480 }, 2: { k: 'up', mtp: 12, sec: 720 }, 3: { k: 'sched', mtp: 60, sec: 3600 } };
+  LRS._ctx(ctx({ 'T|1|2': { dec: 3 } }, st)); LRS._state.filter = 'all'; LRS._setCalls([]);
+  LRS._state.pick = 'T|2'; let h = LRS.render(sim);
+  assert.ok(h.includes('No swing setup in this race') && h.includes('Closest: #1 Delta') && h.includes('On Target D') && h.includes('VC-fades') && h.includes('not a bet'));
+  LRS._state.pick = 'T|3'; h = LRS.render(sim); assert.ok(h.includes('No swing setup in this race'), 'race with no near entry still shows the section');
+  LRS._state.pick = 'T|1'; h = LRS.render(sim); assert.ok(h.includes('NOT YET — paying 2.0-1, too short (needs 2.5-1 or longer)'));
+});
+test('swing v3c: SWX states, CLOSED, scratched and badges', () => {
+  const SWX = require('../js/swing-panel.js'), s = { pgm: '4', name: 'X', p: 0.3, rank: 1, lo: 2.8, hi: 5, ot: 'B', lone: true };
+  assert.equal(SWX.state(s, { odds: 6 }), 'long'); assert.equal(SWX.state(s, { odds: 3, off: true }), 'offin'); assert.equal(SWX.state(s, { odds: 2, off: true }), 'offout'); assert.equal(SWX.state(s, { scr: true }), 'gone');
+  assert.ok(SWX.panel('A|1', { 'A|1': s }, {}, { odds: 6 }).includes('past the 5-1 limit'));
+  assert.ok(SWX.panel('A|1', { 'A|1': s }, {}, { odds: 3, off: true }).includes('CLOSED — went off at 3.0-1, inside the window'));
+  assert.ok(SWX.badge('A|1', { 'A|1': s }, { odds: 3 }, false).includes('SW ✓')); assert.equal(SWX.badge('B|1', { 'A|1': s }, {}, false), '');
+  assert.ok(SWX.panel('A|1', { 'A|1': s }, {}, { odds: 3 }).includes('TEST STAKE: 1 UNIT ($2) · no size-up'));
 });
