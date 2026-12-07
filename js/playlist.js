@@ -463,7 +463,9 @@
 
   function describePick(h, race, includeRaceGap) {
     var p = modelProb(h);
-    var minD = minDecimal(p);
+    var isBet = !!(race && race.verdict === 'BET');   // KIT item 14: BET caps govern -- BET min is fair (no 1.25x); over the cap = LEAN
+    var minD = isBet ? fairDecimal(p) : minDecimal(p);
+    var capD = (isBet && race.bet_max_odds != null && isFinite(Number(race.bet_max_odds))) ? Number(race.bet_max_odds) + 1 : null;
     var ml = h.ml_dec != null && isFinite(Number(h.ml_dec)) ? Number(h.ml_dec) : null;
     return {
       pgm: String(h.pgm),
@@ -471,6 +473,7 @@
       p: p,
       fairDecimal: fairDecimal(p),
       minDecimal: minD,
+      capDecimal: capD,
       minText: minD == null ? '' : oddsTo1(minD),
       mlText: ml == null ? '' : oddsTo1(ml),
       gapText: patternChip(h, includeRaceGap ? race : null),
@@ -620,8 +623,13 @@
         updatedText: formatUpdate(ts, input.formatTime)
       };
     }
+    var fairD = (input.fairDecimal != null && isFinite(Number(input.fairDecimal))) ? Number(input.fairDecimal) : minD / MIN_PRICE_MULTIPLIER;
+    if (input.capDecimal != null && isFinite(Number(input.capDecimal)) && win >= minD) {   // KIT item 14
+      if (win >= CAUTION_X * fairD) return { tone: 'red', word: 'PASS · drifter (≥1.6× fair)', price: oddsTo1(win), reason: 'drifter', scratchInferred: false, updatedText: formatUpdate(ts, input.formatTime) };
+      if (win > Number(input.capDecimal) + 1e-9) return { tone: 'yellow', word: 'OVER CAP ' + oddsTo1(Number(input.capDecimal)) + ' → LEAN (use underneath)', price: oddsTo1(win), reason: 'overcap', scratchInferred: false, updatedText: formatUpdate(ts, input.formatTime) };
+    }
     if (win >= minD) {
-      var c16 = win >= CAUTION_X * (minD / MIN_PRICE_MULTIPLIER);   // KIT item 3: display-only caution at >= 1.6x fair
+      var c16 = win >= CAUTION_X * fairD;   // KIT item 3: display-only caution at >= 1.6x fair
       return {
         tone: 'green',
         caution16: c16,
@@ -1023,3 +1031,4 @@
 });
 // KIT_ITEM3_CAUTION
 // KIT_ITEM2_LEAN_DISPLAY_ONLY
+// KIT-ITEM-14
